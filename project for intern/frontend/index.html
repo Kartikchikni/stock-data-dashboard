@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Stock Data Intelligence Dashboard — Real-time NSE stock analytics, AI predictions, and market insights for 15 major Indian companies.">
+    <title>Stock Data Intelligence Dashboard</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+    <!-- App CSS -->
+    <link rel="stylesheet" href="/css/styles.css">
+
+    <!-- Favicon (inline SVG) -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+</head>
+<body>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <div class="app-container">
+        <!-- ═══ Sidebar ═══ -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">📊</div>
+                    <div>
+                        <div class="logo-text">StockPulse</div>
+                        <div class="logo-subtitle">Intelligence Dashboard</div>
+                    </div>
+                </div>
+
+                <div class="search-container">
+                    <span class="search-icon">🔍</span>
+                    <input
+                        type="text"
+                        id="company-search"
+                        class="search-input"
+                        placeholder="Search companies..."
+                        autocomplete="off"
+                    >
+                </div>
+            </div>
+
+            <div class="company-list" id="company-list">
+                <!-- Company items rendered by JS -->
+                <div class="loading-container" style="padding: 40px 0;">
+                    <div class="loading-spinner"></div>
+                    <span class="loading-text">Loading companies...</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ═══ Main Content ═══ -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <button class="mobile-toggle" id="mobile-toggle">☰</button>
+
+                    <div class="view-tabs">
+                        <button class="view-tab" data-view="insights" id="tab-insights">
+                            🏠 Insights
+                        </button>
+                        <button class="view-tab" data-view="stock" id="tab-stock">
+                            📈 Stock View
+                        </button>
+                        <button class="view-tab" data-view="compare" id="tab-compare">
+                            ⚖️ Compare
+                        </button>
+                    </div>
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div class="time-filters" style="display: none;">
+                        <button class="time-btn active" data-days="30">30D</button>
+                        <button class="time-btn" data-days="90">90D</button>
+                        <button class="time-btn" data-days="365">1Y</button>
+                    </div>
+
+                    <label class="prediction-toggle" id="prediction-toggle" style="display: none;">
+                        🧠 AI Prediction
+                        <span class="confidence-badge" id="confidence-badge" style="display: none;">—</span>
+                    </label>
+                </div>
+            </header>
+
+            <!-- Content Area -->
+            <div class="content-area">
+
+                <!-- ═══ Welcome View ═══ -->
+                <div id="welcome-view" style="display: none; flex: 1;">
+                    <div class="welcome-container">
+                        <div class="welcome-icon">📊</div>
+                        <h1 class="welcome-title">Welcome to StockPulse</h1>
+                        <p class="welcome-desc">
+                            Select a company from the sidebar to view detailed stock analytics,
+                            or explore market insights below.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- ═══ Stock View ═══ -->
+                <div id="stock-view" style="display: none; flex-direction: column; gap: 20px; flex: 1;">
+                    <!-- Stats Cards -->
+                    <div class="stats-row">
+                        <div class="stat-card">
+                            <div class="stat-label">Current Price</div>
+                            <div class="stat-value" id="stat-price">—</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Daily Return</div>
+                            <div class="stat-value" id="stat-return">—</div>
+                            <div class="stat-change" id="stat-return-change"></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">52-Week High</div>
+                            <div class="stat-value" id="stat-52h" style="color: var(--accent-green);">—</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">52-Week Low</div>
+                            <div class="stat-value" id="stat-52l" style="color: var(--accent-red);">—</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Volatility Score</div>
+                            <div class="stat-value" id="stat-vol" style="color: var(--accent-amber);">—</div>
+                        </div>
+                    </div>
+
+                    <!-- Price Chart -->
+                    <div class="chart-container">
+                        <div class="chart-header">
+                            <h2 class="chart-title" id="chart-title">Select a stock</h2>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="price-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══ Compare View ═══ -->
+                <div id="compare-view" style="display: none; flex-direction: column; gap: 20px; flex: 1;">
+                    <div class="chart-container" style="opacity: 1; animation: none;">
+                        <div class="chart-header">
+                            <h2 class="chart-title">Compare Stocks</h2>
+                        </div>
+
+                        <div class="compare-selector">
+                            <select id="compare-symbol1" class="compare-select"></select>
+                            <span style="color: var(--text-muted); font-weight: 600;">VS</span>
+                            <select id="compare-symbol2" class="compare-select"></select>
+                            <button id="compare-btn" class="compare-btn">Compare →</button>
+                        </div>
+
+                        <div id="compare-content" style="margin-top: 20px;">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">⚖️</div>
+                                <p style="color: var(--text-muted);">
+                                    Select two stocks and click Compare to see side-by-side analytics
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══ Insights View ═══ -->
+                <div id="insights-view" style="display: flex; flex-direction: column; gap: 20px; flex: 1;">
+                    <div class="insights-grid">
+                        <!-- Top Gainers -->
+                        <div class="insights-card">
+                            <div class="insights-card-title">
+                                <span style="font-size: 1.2rem;">🚀</span> Top Gainers
+                            </div>
+                            <div id="top-gainers">
+                                <div class="loading-container" style="padding: 20px 0;">
+                                    <div class="loading-spinner"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Top Losers -->
+                        <div class="insights-card">
+                            <div class="insights-card-title">
+                                <span style="font-size: 1.2rem;">📉</span> Top Losers
+                            </div>
+                            <div id="top-losers">
+                                <div class="loading-container" style="padding: 20px 0;">
+                                    <div class="loading-spinner"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Most Volatile -->
+                        <div class="insights-card" style="grid-column: 1 / -1;">
+                            <div class="insights-card-title">
+                                <span style="font-size: 1.2rem;">⚡</span> Most Volatile
+                                <span style="font-size: 0.7rem; color: var(--text-muted); font-weight: 400; margin-left: 8px;">
+                                    30-day volatility score (0-100)
+                                </span>
+                            </div>
+                            <div id="most-volatile">
+                                <div class="loading-container" style="padding: 20px 0;">
+                                    <div class="loading-spinner"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- App Scripts -->
+    <script src="/js/api.js"></script>
+    <script src="/js/charts.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>
